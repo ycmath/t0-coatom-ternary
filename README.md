@@ -4,6 +4,8 @@
 
 DOI: [10.5281/zenodo.21866478](https://doi.org/10.5281/zenodo.21866478)
 
+Part of the [Dual-Rail Carrier Program](https://github.com/ycmath/dual-rail-carrier-program) &mdash; the series hub (map, citation DAG, DOIs, release standards).
+
 A self-contained, machine-verified Słupecki-style proof that
 T₀ = Pol({0}) — the clone of 0-preserving operations on D = {0, 1, 2} —
 is a **maximal clone** (a coatom of the clone lattice on D).
