@@ -1,0 +1,6 @@
+PASS [G1] guard 0-preserving + c-discrimination, all 27 unary b
+PASS [G2] guard 0-preserving + c-discrimination, all 19683 binary b
+PASS [K] constant composition = g(0,...,0), all unary+binary g
+PASS [J] jump witnesses: 486 (nonpreserving unary g) x (unary b) all match
+
+ALL PASS

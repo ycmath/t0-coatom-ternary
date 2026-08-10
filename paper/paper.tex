@@ -1,0 +1,329 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remarkc}[theorem]{Remark}
+
+\newcommand{\Tz}{\ensuremath{T_0}}
+\newcommand{\OD}{\ensuremath{\mathcal{O}_D}}
+\newcommand{\Pol}{\ensuremath{\mathrm{Pol}}}
+\newcommand{\gen}[1]{\ensuremath{\langle #1 \rangle}}
+
+\title{$T_0$ Is a Maximal Clone on the Three-Element Domain:\\
+A Self-Contained, Machine-Verified S\l{}upecki-Style Argument}
+\author{Won Chul Yang\\ \small Independent Researcher, Seoul, Republic of Korea\\
+\small \texttt{wcy0969@gmail.com}}
+\date{Public edition v1.0 --- 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}\small\itshape
+Companion note to ``Finite-Energy Epistemic Logic with Conservative
+Pointed Extension and Negation Geometry'' (Paper~I,
+DOI: 10.5281/zenodo.21800031), whose scope note deliberately stops short
+of any maximal-clone claim. Every result below is machine-verified in
+dependency-minimal Lean~4 (core only; no mathlib; no
+\texttt{native\_decide}; no \texttt{sorry}; kernel axiom profile at most
+\texttt{[propext, Quot.sound]}).
+\end{center}
+
+\begin{abstract}
+On the three-element domain $D=\{0,1,2\}$, let \Tz{} be the clone of
+$0$-preserving operations, $\Tz=\Pol(\{0\})$. That \Tz{} is a maximal
+clone (a coatom of the clone lattice on $D$) is classical: it is an
+instance of Rosenberg's classification of maximal clones, in the family
+of unary central relations. This note gives a short, fully self-contained
+proof of the endpoint fact alone --- no classification machinery, no
+Sierpi\'nski-style arity reduction --- by a S\l{}upecki-style
+discrimination argument: if $g$ fails to preserve $0$, then the constant
+$c=g(0,\dots,0)\ne 0$ is generated at every arity, and a $0$-preserving
+guard operation discriminated by that constant reconstructs every
+operation of every arity. The proof is arity-uniform and is
+machine-verified end to end in core Lean~4; the Lean statement packages
+maximality, properness, and clonehood as one theorem. The argument uses
+only $c\ne 0$, so it transfers verbatim to $\Pol(\{d\})$ on any finite
+domain; we state and verify it for the three-element domain used by the
+companion paper and claim nothing beyond it.
+\end{abstract}
+
+\noindent\textbf{Keywords:} clone theory; maximal clones; coatoms;
+functional completeness; three-valued logic; Lean~4.\\
+\textbf{MSC 2020:} 03B50, 08A40, 06B23.
+
+\section{Introduction}
+
+On a two-element domain the lattice of clones is countable and completely
+described by Post \cite{post}. On any finite domain with at least three
+elements the lattice is of cardinality continuum \cite{janov}, and the
+workable summit of its structure theory is Rosenberg's theorem
+\cite{rosenberg} (see also the monograph \cite{lau}): the maximal clones
+(coatoms) fall into six families of polymorphism clones $\Pol(\rho)$. The
+clone
+\[
+\Tz=\{\,f:D^n\to D,\ n\ge 1 \mid f(0,\dots,0)=0\,\}=\Pol(\{0\})
+\]
+on $D=\{0,1,2\}$ is an instance of the unary-central-relation family, so
+its coatom status is classical.
+
+This note isolates and proves that endpoint fact directly. The motivation
+comes from the companion paper \cite{wcy1}, where \Tz{} is the
+load-bearing preservation law for a ternary logic of explicit unresolved
+states: its Theorem~1 proves the containment $F\subseteq\Tz$ for the
+internal core together with an audited escape profile, and its scope note
+deliberately refrains from any maximal-clone claim, citing the
+classification literature instead. Here we discharge exactly that
+remaining citation for the one clone in question, with a proof short
+enough to verify by machine in full:
+
+\begin{quote}
+\textbf{Theorem} (coatom; Theorem~\ref{thm:coatom} below). \emph{\Tz{} is
+a clone, \Tz{} is proper ($\Tz\ne\OD$), and every clone that contains
+\Tz{} together with at least one operation outside \Tz{} is the full
+clone \OD. Hence \Tz{} is a coatom of the clone lattice on $D$.}
+\end{quote}
+
+The proof is a discrimination argument in the spirit of S\l{}upecki's
+completeness criterion \cite{slupecki}: one nonpreserving operation buys
+a nonzero constant at every arity, and a $0$-preserving guard turns that
+constant into a switch that reconstructs arbitrary operations. There is
+no induction on arity, no reduction to unary or binary generators, and no
+use of any classification theorem. Correspondingly, the note claims
+nothing about the other maximal clones and does not reprove any part of
+\cite{rosenberg}.
+
+Everything below is machine-verified in core Lean~4
+(Section~\ref{sec:mech}); the Lean development is shipped with this note
+and builds with kernel axiom profile at most
+\texttt{[propext, Quot.sound]}.
+
+\section{Preliminaries}
+
+Fix $D=\{0,1,2\}$. For $n\ge 1$, an $n$-ary operation is a map
+$f:D^n\to D$; we write \OD{} for the set of all operations of all
+arities. A \emph{clone} on $D$ is a set $C\subseteq\OD$ that contains all
+projections $\pi^n_i(x_1,\dots,x_n)=x_i$ and is closed under composition:
+if $h\in C$ is $k$-ary and $f_1,\dots,f_k\in C$ are $n$-ary, then the
+$n$-ary operation $a\mapsto h(f_1(a),\dots,f_k(a))$ is in $C$.
+
+Define $\Tz=\{f\in\OD \mid f(0,\dots,0)=0\}$.
+
+\begin{lemma}[\Tz{} is a clone]\label{lem:clone}
+Every projection lies in \Tz, and \Tz{} is closed under composition.
+\end{lemma}
+
+\begin{proof}
+A projection maps the all-zeros tuple to $0$. If $h$ and $f_1,\dots,f_k$
+all preserve $0$, then evaluating the composite at the all-zeros tuple
+gives $h(f_1(0,\dots,0),\dots,f_k(0,\dots,0))=h(0,\dots,0)=0$.
+\end{proof}
+
+Equivalently, $\Tz=\Pol(\{0\})$: an operation preserves the unary
+relation $\{0\}$ exactly when it maps the all-zeros tuple to $0$, since
+the all-zeros tuple is the only tuple with all coordinates in $\{0\}$.
+(This bridge, and Lemma~\ref{lem:clone}, are the Lean facts
+\texttt{t0\_eq\_pol\_zero} and \texttt{t0\_is\_clone} from the companion
+development.)
+
+For a fixed operation $g$ (of any arity), write $\gen{\Tz\cup\{g\}}$ for
+the smallest clone containing every member of \Tz{} together with $g$ ---
+the lattice join of \Tz{} and the clone generated by $g$. Concretely,
+$\gen{\Tz\cup\{g\}}$ is generated inductively by: every $f\in\Tz$; the
+operation $g$; every projection; and closure under composition. (Lean:
+the inductive predicate \texttt{CloG g}; minimality is
+Theorem~\ref{thm:min} below.)
+
+\section{The Jump Lemma}
+
+Throughout this section, fix $g$ of arity $n_g$ with $g\notin\Tz$, and
+set $c:=g(0,\dots,0)\ne 0$.
+
+\begin{lemma}[constants at every arity]\label{lem:const}
+For every arity $m$, the $m$-ary constant operation
+$\kappa_c(x_1,\dots,x_m)=c$ lies in $\gen{\Tz\cup\{g\}}$.
+\end{lemma}
+
+\begin{proof}
+For each of the $n_g$ inner slots take the $m$-ary constant-$0$
+operation, which preserves $0$ and hence lies in \Tz. Composing $g$ with
+these inner operations yields the $m$-ary operation
+$a\mapsto g(0,\dots,0)=c$, which is $\kappa_c$.
+\end{proof}
+
+\begin{lemma}[the guard is $0$-preserving]\label{lem:guard}
+For any $m$-ary operation $b$, define the $(m{+}1)$-ary guard operation
+\[
+t_b(u,x_1,\dots,x_m)=
+\begin{cases}
+0 & \text{if } u=0,\\
+b(x_1,\dots,x_m) & \text{otherwise.}
+\end{cases}
+\]
+Then $t_b\in\Tz$.
+\end{lemma}
+
+\begin{proof}
+At the all-zeros input the first argument is $u=0$, so the guard takes
+its first branch and returns $0$.
+\end{proof}
+
+\begin{theorem}[jump lemma; sharp completeness over \Tz]\label{thm:jump}
+If $g\notin\Tz$, then $\gen{\Tz\cup\{g\}}=\OD$: every operation of every
+arity lies in the generated clone.
+\end{theorem}
+
+\begin{proof}
+Let $b$ be any $m$-ary operation. Consider the composition of the guard
+$t_b\in\Tz$ (Lemma~\ref{lem:guard}) with the $(m{+}1)$-tuple of $m$-ary
+inner operations $(\kappa_c,\pi^m_1,\dots,\pi^m_m)$, where
+$\kappa_c\in\gen{\Tz\cup\{g\}}$ by Lemma~\ref{lem:const} and each
+projection is a clone generator. The composite is the $m$-ary operation
+$a\mapsto t_b(c,a_1,\dots,a_m)$. Since $c\ne 0$, the guard takes its
+second branch on every input, so the composite equals $b$ pointwise. All
+ingredients lie in $\gen{\Tz\cup\{g\}}$ and the clone is closed under
+composition, so $b\in\gen{\Tz\cup\{g\}}$. As $b$ was arbitrary (at
+arbitrary arity), $\gen{\Tz\cup\{g\}}=\OD$.
+\end{proof}
+
+Note that the argument is uniform in the arity of $b$ and never inspects
+$g$ beyond the single value $c=g(0,\dots,0)$.
+
+\section{Minimality of the Generated Clone}
+
+The jump lemma is a statement about the \emph{smallest} clone above
+$\Tz\cup\{g\}$; the following standard induction confirms that the
+inductive object used in Section~3 (and in the Lean development) is that
+smallest clone, so the jump transfers to every clone containing \Tz{} and
+$g$.
+
+\begin{theorem}[minimality]\label{thm:min}
+Let $C$ be any clone with $\Tz\subseteq C$ and $g\in C$. Then
+$\gen{\Tz\cup\{g\}}\subseteq C$.
+\end{theorem}
+
+\begin{proof}
+By induction on the inductive generation of $\gen{\Tz\cup\{g\}}$. The
+base cases --- a member of \Tz, the operation $g$ itself, a projection
+--- lie in $C$ by hypothesis (for projections, because $C$ is a clone).
+For the composition case, the induction hypothesis places the outer
+operation and every inner operation in $C$, and $C$ is closed under
+composition.
+\end{proof}
+
+\section{The Coatom Theorem}
+
+\begin{theorem}[\Tz{} is a coatom of the clone lattice on $D$]
+\label{thm:coatom}
+The following three statements hold.
+\begin{enumerate}
+\item \textbf{Maximality.} Every clone $C$ with $\Tz\subseteq C$ that
+  contains some operation $g\notin\Tz$ is the full clone: $C=\OD$. Hence
+  no clone lies strictly between \Tz{} and \OD.
+\item \textbf{Properness.} $\Tz\ne\OD$.
+\item \textbf{Clonehood.} \Tz{} is itself a clone.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Let $C$ be such a clone and $b$ any operation. By
+Theorem~\ref{thm:jump}, $b\in\gen{\Tz\cup\{g\}}$, and by
+Theorem~\ref{thm:min}, $\gen{\Tz\cup\{g\}}\subseteq C$, so $b\in C$.
+(2) The unary constant-$1$ operation maps $0$ to $1\ne 0$, so it lies in
+\OD{} but not in \Tz. (3) Lemma~\ref{lem:clone}.
+\end{proof}
+
+\begin{remarkc}[domain uniformity --- not claimed as a theorem]
+The proofs of Lemmas~\ref{lem:const}--\ref{lem:guard} and
+Theorems~\ref{thm:jump}--\ref{thm:coatom} use exactly two facts about the
+setting: that $\{0\}$ is a one-element subset of the domain, and that
+$c\ne 0$ for the escaping operation. They therefore transfer verbatim to
+$\Pol(\{d\})$ for any element $d$ of any finite domain with at least two
+elements. The present note states and machine-verifies the result only
+for $D=\{0,1,2\}$, the domain of the companion paper; no auto-escalation
+to other domains is claimed, matching the scope discipline of
+\cite{wcy1}.
+\end{remarkc}
+
+\begin{remarkc}[relation to the classical literature]
+Rosenberg's theorem \cite{rosenberg} classifies \emph{all} maximal clones
+on a finite domain; the present argument produces no information about
+any clone other than \Tz. Conversely, the classification proof is far
+from machine-verified; isolating the endpoint fact is what makes a
+complete kernel-checked proof short. The discrimination shape --- one
+violation buys a constant, a preserving guard turns the constant into a
+switch --- is the pattern of S\l{}upecki's completeness criterion
+\cite{slupecki}; the version here is ``sharp'' in that the base is the
+entire clone \Tz{} rather than a small generating set, which is exactly
+what the coatom statement requires.
+\end{remarkc}
+
+\section{Mechanization}\label{sec:mech}
+
+The note ships with a Lean~4 development (core only, no mathlib, no
+\texttt{native\_decide}, no \texttt{sorry}; toolchain pinned; kernel
+axiom profile at most \texttt{[propext, Quot.sound]}, several finite
+facts axiom-free):
+\begin{itemize}
+\item \texttt{WcyOcLean.Ternary} --- the domain $D=\texttt{Fin 3}$,
+  operations \texttt{Op n}, \Tz{} as \texttt{InT0}, and
+  Lemma~\ref{lem:clone} (\texttt{t0\_is\_clone});
+\item \texttt{WcyOcLean.Theory} --- the bridge $\Tz=\Pol(\{0\})$
+  (\texttt{t0\_eq\_pol\_zero});
+\item \texttt{WcyOcLean.Coatom} --- this note: the inductive join
+  \texttt{CloG g} (Section~2), Lemma~\ref{lem:const} (\texttt{constC}),
+  Lemma~\ref{lem:guard} (\texttt{guardOp\_inT0}),
+  Theorem~\ref{thm:jump} (\texttt{generates\_full}),
+  Theorem~\ref{thm:min} (\texttt{cloG\_le}),
+  Theorem~\ref{thm:coatom} (\texttt{t0\_maximal}, \texttt{t0\_proper},
+  packaged as \texttt{t0\_is\_coatom}).
+\end{itemize}
+The shipped \texttt{axcheck.log} records the per-theorem
+\texttt{\#print axioms} output of a clean build. A small replay script
+exhaustively checks the finite ingredients (the guard table, the constant
+compositions, and jump-lemma witnesses at low arity) independently of
+Lean.
+
+\begin{thebibliography}{9}
+\bibitem{janov} Yu.~I. Janov, A.~A. Muchnik. \emph{On the existence of
+$k$-valued closed classes without a finite basis.} Doklady Akademii Nauk
+SSSR, 127:44--46, 1959.
+\bibitem{lau} D.~Lau. \emph{Function Algebras on Finite Sets.} Springer,
+2006. doi:10.1007/3-540-36023-9.
+\bibitem{post} E.~L. Post. \emph{The Two-Valued Iterative Systems of
+Mathematical Logic.} Princeton University Press, 1941.
+doi:10.1515/9781400882366.
+\bibitem{rosenberg} I.~G. Rosenberg. \emph{Complete sets of operations
+for finite algebras.} Mathematische Nachrichten, 44(1--6):253--258,
+1970. doi:10.1002/mana.19700440120.
+\bibitem{slupecki} J.~S\l{}upecki. \emph{Kryterium pe\l{}no\'sci
+wielowarto\'sciowych system\'ow logiki zda\'n.} C.~R. S\'eances Soc.
+Sci. Lettres Varsovie, Cl.~III, 32:102--109, 1939. English translation:
+\emph{A criterion of fullness of many-valued systems of propositional
+logic.} Studia Logica 30:153--157, 1972. doi:10.1007/BF02120845.
+\bibitem{wcy1} W.~C. Yang. \emph{Finite-Energy Epistemic Logic with
+Conservative Pointed Extension and Negation Geometry.} Public edition
+v1.0, 2026. DOI: 10.5281/zenodo.21800031.
+\url{https://github.com/ycmath/finite-energy-epistemic-logic}
+\end{thebibliography}
+
+\section*{Authorship \& provenance}
+
+Won Chul Yang, independent researcher. The mathematical argument of this
+note is the author's, developed inside the author's research programme
+around the companion paper \cite{wcy1}; AI assistance (Anthropic Claude
+family) was used for the Lean~4 mechanization, its adversarial audit, and
+the preparation of this manuscript from the mechanized proof, with the
+Lean~4 kernel as the acceptance gate for the verification layer. No claim
+of academic priority is made beyond full disclosure of how the work was
+produced: the coatom status of \Tz{} is classical \cite{rosenberg}; the
+contribution here is the self-contained endpoint proof and its complete
+machine verification. Corrections are invited.
+
+Licenses: Apache-2.0 (Lean artifacts and verification scripts),
+CC~BY~4.0 (text).
+
+\end{document}
