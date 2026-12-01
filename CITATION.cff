@@ -5,7 +5,7 @@ authors:
     given-names: Won Chul
 title: "T0 Is a Maximal Clone on the Three-Element Domain: A Self-Contained, Machine-Verified Slupecki-Style Argument"
 version: v1.0.1
-date-released: 2026-08-05
+date-released: 2026-08-10
 doi: 10.5281/zenodo.21866478
 license: Apache-2.0
 repository-code: "https://github.com/ycmath/t0-coatom-ternary"
